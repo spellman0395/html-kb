@@ -1,0 +1,40 @@
+# Пользовательская база знаний и вложения (личные данные)
+/data/
+*.sqlite
+*.sqlite3
+*.sqlite3-*
+kb.sqlite3*
+
+# Сборки и артефакты
+/dist/
+/build/
+*.AppImage
+
+# Python
+__pycache__/
+*.py[cod]
+*.pyo
+.pytest_cache/
+.mypy_cache/
+.ruff_cache/
+*.egg-info/
+.venv/
+venv/
+
+# Node / редактор заметок
+note-editor/node_modules/
+note-editor/dist/
+
+# Локальные настройки и секреты
+.env
+.env.*
+*.key
+*.pem
+*.log
+!*.log.example
+
+# ОС / редакторы
+.DS_Store
+Thumbs.db
+.idea/
+.vscode/
