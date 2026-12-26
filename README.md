@@ -1,15 +1,14 @@
 # html-kb
 
-I use this as a small local knowledge base for things I want to keep: saved HTML
-pages, PDF files, screenshots and photos, and notes I write myself. It runs a
-web server on this machine, stores everything in an SQLite file, and opens in a
-normal browser tab. There is no account, no cloud service, and no internet
-connection needed.
+`html-kb` is the knowledge base I use for saved HTML pages, PDFs, screenshots,
+photos, and notes. It runs a web server on this machine and opens in a browser.
+By default, the database and original files stay local. The app needs no
+account or cloud service and can run without an internet connection.
 
-The source version runs on Python 3.10+ with the standard library and SQLite
-(FTS5). On import the original file is copied to `data/articles/`; metadata and
-the text for search go into SQLite. HTML, PDF, images, and notes are all viewed
-in the same area on the material page.
+Running from source needs Python 3.10+, its standard library, and SQLite with
+FTS5. The app copies imported files to `data/articles/` and stores their
+metadata and searchable text in SQLite. HTML, PDFs, images, and notes open from
+their material pages.
 
 ## Running it
 
@@ -27,61 +26,56 @@ Then open <http://127.0.0.1:8765>. The tray icon opens a menu where you can see
 the current address, open it in the browser, change the port, and switch local
 network access on or off.
 
-A normal first run looks like this:
+To get started, create sections, then add notes or files:
 
-1. Open `Manage sections` on the home page and create the top-level sections
-   and subsections you need.
-2. Select a section on the home page. Subsections show up as filters inside
-   that section.
-3. Use `New note` to create a note. Enter a title, pick a section and tags,
-   write the text in Umo Editor, and save it. Notes later open like any other
-   material and have an `Edit` button.
-4. Use `Add file` to upload HTML, PDF, JPG, or PNG files. You can select a
-   section (including a subsection) and enter tags on that page before the
-   upload starts. The same section and tags can be changed later on a card or
-   on the material page.
-5. Open `Settings` on the home page or in the top bar for the interface
-   language, theme, section colors, server port, local network access, and the
-   database storage folder.
+1. On the home page, open `Manage sections` and add top-level sections and
+   subsections.
+2. Select a section to filter the home page. Its subsections appear as filters.
+3. Click `New note`, enter a title, choose a section and tags, write in Umo
+   Editor, and save. You can edit a note later with the `Edit` button.
+4. Click `Add file` to upload HTML, PDF, JPG, or PNG files. Choose a section
+   (or subsection) and tags before the upload. You can change them later on a
+   card or material page.
+5. Open `Settings` from the home page or top bar to change the language, theme,
+   section colors, server port, local network access, or database folder.
 
-A few features worth pointing out:
+### Working with materials
 
-- **Sections and subsections.** There is one level of nesting. Sections and
-  subsections are managed on `/sections`. On cards and material pages the
-  section is selected from a grouped list (`Section / Subsection`), and
-  `New section...` creates a top-level section. Two different sections may
-  have subsections with the same name. Deleting a section also deletes its
-  subsections; materials move to `Uncategorized`.
-- **Importing files.** HTML, PDF, JPG, and PNG files can be imported from the
-  command line or dragged into the web interface. On the `Add file` page, the
-  chosen section and tags apply to every file in the upload; an existing
-  duplicate gets the new section and the tags are appended.
-- **Notes.** Notes use Umo Editor (Vue 3 + Tiptap) stored locally in
-  `app/static/umo/`. A note has a title, section/subsection, and tags, and is
-  saved as HTML. Images and files inserted into a note are kept inside that
-  HTML as data URLs, with a 15 MB limit per file.
-- **Attachments, links, and downloads.** Every material page has an `Attached
-  files` block under the title: the `Attach file` button, a list of files, and
-  a delete button for each file. Clicking an attachment downloads it. There is
-  also a `Links and materials` block for links to other articles, documents,
-  or images in the database, videos (YouTube or any HTTP(S) URL), and external
-  links. Any article, PDF, image, or note can be downloaded as its source file
-  from `/download/<id>` (the response uses `Content-Disposition: attachment`):
-  there is a download button on cards, in search results, on the material
-  page, and on `/open/<id>`.
-- **Opening in a new tab.** `Open in new tab` opens `/open/<id>`. The top bar
-  there has `Back to article`, `Home`, and `To section` (the article's section
-  page, or `Uncategorized` for materials without a section), plus the title and
-  the list of attachments with an `Add file` button. Below is the saved page,
-  PDF, image, or note. I made this toolbar scroll with the page instead of
-  staying fixed, so the content gets the full window when you scroll down.
-- **Metadata.** HTML gets a title, source URL, site, description, and save
-  date. PDF gets a title from its metadata (or the first text line or file
-  name), page count, description from `Subject` or the start of the text, save
-  date, and size. Images get a title from the file name, format (JPG/PNG),
-  width and height, file size, and save date. Notes get a title,
-  section/subsection, tags, Umo Editor HTML, and extracted text for search.
-  Titles, tags, and sections are editable in the interface.
+- **Sections and subsections.** Sections have one level of nesting and are
+  managed at `/sections`. Cards and material pages use a grouped
+  `Section / Subsection` list. `New section...` creates a top-level section.
+  Subsection names can repeat under different sections. Deleting a section
+  also deletes its subsections and moves their materials to `Uncategorized`.
+- **Importing files.** Import HTML, PDF, JPG, and PNG files from the command
+  line or drag them into the web interface. On `Add file`, the selected section
+  and tags apply to every file in the upload. If a file is already in the
+  database, the app assigns it to the selected section and appends the tags.
+- **Notes.** The editor is Umo Editor (Vue 3 + Tiptap), bundled in
+  `app/static/umo/`. A note has a title, section/subsection, tags, and saved
+  HTML. Images and files inserted in a note are stored in that HTML as data
+  URLs, up to 15 MB per file.
+- **Attachments, links, and downloads.** `Attached files` appears under each
+  material title. It lists attachments and has an `Attach file` button and a
+  delete button for each attachment. Click an attachment to download it.
+  `Links and materials` holds links to articles, documents, and images in the
+  database, videos (YouTube or any HTTP(S) URL), and external links.
+
+  Download an article, PDF, image, or note from `/download/<id>`. The response
+  uses `Content-Disposition: attachment`. Download buttons appear on cards,
+  search results, material pages, and `/open/<id>`.
+- **Opening in a new tab.** `Open in new tab` opens `/open/<id>`. Its top bar
+  has `Back to article`, `Home`, and `To section` (the article's section page,
+  or `Uncategorized` if it has no section), followed by the title and
+  attachments with an `Add file` button. The saved page, PDF, image, or note
+  appears below. I made the toolbar scroll with the page instead of staying
+  fixed over the content.
+- **Metadata.** For HTML, the app stores a title, source URL, site, description,
+  and save date. For PDFs, it stores a title from the metadata, first text line,
+  or file name; page count; description from `Subject` or the start of the
+  text; save date; and size. For images, it stores the file name as the title,
+  format (JPG/PNG), dimensions, size, and save date. A note stores its title,
+  section/subsection, tags, Umo Editor HTML, and extracted search text. Titles,
+  tags, and sections can be edited in the interface.
 
 ## Commands
 
@@ -95,27 +89,26 @@ A few features worth pointing out:
 ./kb [--data FOLDER] import-zip archive.zip [--yes]
 ```
 
-- `serve` starts the web interface and the tray icon. Address and port come
-  from `~/.config/html-kb/settings.json` (initial values are `127.0.0.1` and
-  `8765`). `--host` and `--port` override them for one run. `--no-tray`
-  disables the tray icon.
-- `serve --bg` starts the server in the background and detaches it from the
-  terminal. The command prints the address, PID, log path, and PID file path,
-  then exits. The process creates its own session and ignores SIGHUP, so it
-  keeps running after the terminal closes. PID and log are in
-  `~/.local/state/html-kb/serve.pid` and `~/.local/state/html-kb/serve.log`
-  (`$XDG_STATE_HOME/html-kb`). Stop it with
-  `kill $(cat ~/.local/state/html-kb/serve.pid)`. The short forms `./kb --bg`
-  and `./html-kb-*.AppImage --bg` mean the same as `serve --bg`.
-- `import` recursively imports `.html`, `.htm`, `.pdf`, `.jpg`, `.jpeg`, and
-  `.png` files from one or more paths. A file whose SHA-256 already exists in
-  the database is skipped, so importing the same folder again is safe.
-- `list` prints the materials, `stats` prints counts and total size, and
-  `reindex` rebuilds the FTS index (useful after manual database edits).
-- `export [archive.zip]` writes a ZIP archive. Without a path it creates
-  `kb-archive-YYYYMMDD-HHMMSS.zip` in the current folder.
-- `import-zip archive.zip [--yes]` imports a ZIP archive and replaces the
-  current database. Without `--yes` it asks for confirmation.
+- `serve` starts the web interface and tray icon. It reads the address and port
+  from `~/.config/html-kb/settings.json`; the defaults are `127.0.0.1` and
+  `8765`. Use `--host` or `--port` to override them for one run. `--no-tray`
+  starts the server without a tray icon.
+- `serve --bg` detaches the server from the terminal and returns. It prints the
+  address, PID, log path, and PID file path. The process starts its own session
+  and ignores SIGHUP, so closing the terminal does not stop it. The PID and log
+  are in `~/.local/state/html-kb/serve.pid` and
+  `~/.local/state/html-kb/serve.log` (`$XDG_STATE_HOME/html-kb`). Stop it with
+  `kill $(cat ~/.local/state/html-kb/serve.pid)`. `./kb --bg` and
+  `./html-kb-*.AppImage --bg` are shorthand for `serve --bg`.
+- `import` recursively reads `.html`, `.htm`, `.pdf`, `.jpg`, `.jpeg`, and
+  `.png` files from one or more paths. It skips files whose SHA-256 is already
+  in the database.
+- `list` prints the materials; `stats` prints counts and total size; `reindex`
+  rebuilds the FTS index, for example after manual database edits.
+- `export [archive.zip]` writes a ZIP archive. Without a path, it writes
+  `kb-archive-YYYYMMDD-HHMMSS.zip` in the current directory.
+- `import-zip archive.zip [--yes]` replaces the current database with the
+  archive. Without `--yes`, it asks for confirmation.
 
 The default database folder is `./data` next to the application. `--data` and
 the `KB_DATA` environment variable change it.
@@ -132,31 +125,30 @@ count, and text. Viewing a PDF does not depend on poppler.
 
 ## Settings, storage, and the tray
 
-The `Settings` page (`/settings`) is available from the home page and the top
-navigation. Theme, language, section colors, and database path are stored in
+Open `Settings` from the home page or top navigation, or go to `/settings`.
+Theme, language, section colors, and database path are stored in
 `~/.config/html-kb/settings.json` (or
 `$XDG_CONFIG_HOME/html-kb/settings.json`; `KB_CONFIG` overrides the path).
 
-- **Language:** Russian or English. On the very first run, before a settings
-  file exists, the interface is English. The selected language is saved and
-  used on later launches. The pages, the `/open/<id>` toolbar, PDF and image
-  viewers, the note editor shell, tray menu, notifications, and dynamic
-  messages and confirmations are translated.
+- **Language:** Russian or English. A new installation uses English until a
+  settings file exists. The selected language is saved for later launches.
+  Translated parts include the pages, `/open/<id>` toolbar, PDF and image
+  viewers, note editor shell, tray menu, notifications, and dynamic messages
+  and confirmations.
 - **Theme:** light or dark, applied to the pages, viewers, and `/open/<id>`.
 - **Section colors:** a color for each section, subsection, and
   `Uncategorized`. It colors the dot, the section button border/highlight on
   the home page, the active subsection, and the section heading. Picking the
   default color removes the override.
-- **Server settings:** current local and network addresses, port, and local
-  network access. Under `./kb serve` changes apply immediately: the server
-  restarts and the page opens at the new address; the tray menu updates too.
-  If a bare `KBHTTPServer` is used without the dynamic controller, the values
-  are saved and take effect on the next start.
-- **Database storage:** shows the current folder with `kb.sqlite3`,
-  `articles/`, and `files/`. A new or empty folder becomes the new database
-  location and the current database is moved there. If the folder already has
-  `kb.sqlite3`, the app connects to that database instead. The path is saved
-  and used on later starts; `--data` and `KB_DATA` still override it.
+- **Server settings:** shows the local and network addresses, port, and local
+  network access. When running `./kb serve`, a change restarts the server,
+  opens the new address, and updates the tray menu. A bare `KBHTTPServer`
+  without the dynamic controller saves changes for the next start.
+- **Database storage:** shows the folder that contains `kb.sqlite3`,
+  `articles/`, and `files/`. Choosing a new or empty folder moves the current
+  database there. If the folder already contains `kb.sqlite3`, the app uses
+  that database. The selected path is saved for later starts; `--data` and
+  `KB_DATA` override it.
 
 The tray icon (StatusNotifierItem) has this menu:
 
@@ -169,34 +161,36 @@ The tray icon (StatusNotifierItem) has this menu:
   `127.0.0.1` (this computer) and `0.0.0.0` (local network);
 - `Exit` — stops the server and removes the icon.
 
-In the source checkout the tray uses GTK 3 (`python3-gi`) and
-`libayatana-appindicator3`. If those are missing, it falls back to a standalone
-StatusNotifierItem written in Python (`jeepney` in `app/vendor`) over the
-session D-Bus. In that fallback, the port item opens the settings page in the
-browser; `zenity`, `kdialog`, and `notify-send` are optional. Without a
-graphics session or D-Bus, the server still runs in the terminal.
+In a source checkout, the tray uses GTK 3 (`python3-gi`) and
+`libayatana-appindicator3`. Without them, it uses a Python StatusNotifierItem
+over session D-Bus (`app/sni.py`, with `jeepney` in `app/vendor`). In this
+mode, the port item opens the settings page in the browser. `zenity`,
+`kdialog`, and `notify-send` are optional. Without a graphics session or
+D-Bus, the server can still run in the terminal.
 
 ## Viewing PDFs and images
 
-PDF files open in the same viewer as HTML pages, with the same outer toolbar
-and `Open in new tab` button. Inside `/view/<id>` a local page uses PDF.js 3.11
-from `app/static/pdfjs/` (Apache-2.0); PDF.js reads the original file from
-`/raw/<id>` and draws pages on `<canvas>`. The toolbar has previous/next page,
-`1 / N`, zoom out (`-`), current zoom, zoom in (`+`), and `Fit width`. Pages are
-continuous and the default zoom fits the window width. The source PDF is still
-available at `/raw/<id>` as `application/pdf` with
-`Content-Disposition: inline`, for example for the browser's own PDF viewer.
+PDFs and HTML pages use the same viewer and outer toolbar. The toolbar includes
+`Open in new tab`. The `/view/<id>` page loads PDF.js 3.11 from
+`app/static/pdfjs/` (Apache-2.0). PDF.js reads the original from `/raw/<id>` and
+draws pages on `<canvas>`. The toolbar has previous/next page, `1 / N`, zoom
+out (`-`), current zoom, zoom in (`+`), and `Fit width`. Pages scroll
+continuously; the initial zoom fits the window width. `/raw/<id>` also serves
+the source as `application/pdf` with `Content-Disposition: inline`, for the
+browser's PDF viewer.
 
-JPG/PNG files are identified by signature (`FF D8 FF` for JPEG, `89 50 4E 47`
-for PNG), so a renamed file with a wrong extension still imports correctly,
-while a non-image with a `.jpg`/`.png` name is rejected. Width and height come
-from the file headers (PNG IHDR, JPEG SOF) without third-party libraries and
-show on the card, in search results, and on the page. The image viewer at
-`/view/<id>` (`image_viewer.js` + `image_viewer.css`) centers the image on the
-same light background as the PDF viewer. Its toolbar has `-`, current zoom,
-`+`, `Fit`, and `1:1`; zoomed images scroll, resizing recalculates `Fit`, and
-small images are not enlarged above 100%. The source image is at `/raw/<id>`
-with `image/jpeg` or `image/png` and `Content-Disposition: inline`.
+The importer checks JPG/PNG signatures (`FF D8 FF` for JPEG, `89 50 4E 47` for
+PNG), not just file extensions. A renamed image can still import; a non-image
+named `.jpg` or `.png` is rejected. The app reads width and height from PNG
+IHDR or JPEG SOF headers without a third-party library. Dimensions appear on
+the card, in search results, and on the material page.
+
+The image viewer at `/view/<id>` (`image_viewer.js` +
+`image_viewer.css`) centers the image on the PDF viewer's light background.
+Its toolbar has `-`, current zoom, `+`, `Fit`, and `1:1`. Zoomed images scroll;
+resizing recalculates `Fit`, and small images are not enlarged above 100%.
+`/raw/<id>` serves the source with `image/jpeg` or
+`image/png` and `Content-Disposition: inline`.
 
 Image text is not indexed. Search covers image titles and tags, and section
 filters, links, and attachments work normally. Tags are set in the `Tags` field
@@ -205,7 +199,7 @@ infrastructure`).
 
 ## How the AppImage build works
 
-`build_appimage.sh` builds one executable file:
+Build the AppImage with `build_appimage.sh`:
 
 ```bash
 cd ~/html-kb
@@ -213,11 +207,11 @@ cd ~/html-kb
 # result: dist/html-kb-x86_64.AppImage (or dist/html-kb-aarch64.AppImage)
 ```
 
-The script needs `tar` and `curl` or `wget`; it does not need system Python.
-On the first build it downloads `appimagetool` and a portable Python 3.12 from
-python-build-standalone into `~/.cache/html-kb-build/`. `PYTHON_URL`,
-`PYTHON_VERSION`, and `PYTHON_RELEASE` change the Python download, and
-`OUTPUT_DIR=/path ./build_appimage.sh` changes the output folder.
+The build needs `tar` and either `curl` or `wget`, but not system Python. On the
+first run, it downloads `appimagetool` and portable Python 3.12 from
+python-build-standalone into `~/.cache/html-kb-build/`. Set `PYTHON_URL`,
+`PYTHON_VERSION`, or `PYTHON_RELEASE` to change the Python download. Set
+`OUTPUT_DIR=/path` to choose another output folder.
 
 The AppImage contains the Python 3.12.16 interpreter, standard library, SQLite,
 SSL, ctypes, `pypdf`, and `jeepney`, plus `kb.py`, `app/` (including PDF.js,
@@ -227,10 +221,10 @@ one in the AppDir. System Python, pip packages, `poppler-utils`, GTK,
 PyGObject, `libayatana-appindicator3`, `zenity`, and `notify-send` are not
 needed on the target machine.
 
-The AppImage needs Linux x86_64 (build aarch64 separately) with glibc and a
-browser. The tray icon needs a session D-Bus and a StatusNotifier host (Waybar
-or a panel); without one the server runs without an icon. Mounting needs
-`fusermount`; without FUSE use `--appimage-extract-and-run`.
+Run the x86_64 image on Linux with glibc and a browser; build aarch64
+separately. The tray needs session D-Bus and a StatusNotifier host such as
+Waybar or a panel. Without a host, the server runs without an icon. AppImage
+mounting needs `fusermount`; without FUSE, use `--appimage-extract-and-run`.
 
 The database is kept outside the image. On first launch it is created in
 `~/.local/share/html-kb/` (`$XDG_DATA_HOME/html-kb`) with `kb.sqlite3`,
@@ -240,16 +234,15 @@ tag assignments live in SQLite. Settings are in
 `~/.cache/html-kb/`. To use another folder, set `KB_DATA`, pass `--data`, or
 choose it in `Settings` > `Database storage`.
 
-Start it with `./dist/html-kb-x86_64.AppImage` (no arguments starts `serve`
-with the tray icon). Normal commands work too: `... import file.html`,
-`... serve --port 9000`, `... serve --bg`, `... --bg`, `... list`,
-`... export`. The first launch creates an empty database; an existing database
-can be moved to `~/.local/share/html-kb/`, selected in `Settings` > `Database
-storage`, or imported as a ZIP archive through the web interface. In the
-AppImage the tray uses the bundled `jeepney` item: `Settings...` and
-`Change port...` open the settings page in the browser, and the local network
-item works directly from the menu. Without FUSE, run
-`./dist/html-kb-x86_64.AppImage --appimage-extract-and-run`.
+Run `./dist/html-kb-x86_64.AppImage` with no arguments to start `serve` with the
+tray icon. Subcommands are available too: `... import file.html`,
+`... serve --port 9000`, `... serve --bg`, `... --bg`, `... list`, and
+`... export`. The first launch creates an empty database. Move an existing
+database to `~/.local/share/html-kb/`, select it in `Settings` >
+`Database storage`, or import it through the web interface as a ZIP archive.
+The AppImage tray uses the bundled `jeepney` item. `Settings...` and
+`Change port...` open the settings page in the browser; the local network item
+works from the menu.
 
 ## Code layout and details
 
@@ -299,19 +292,19 @@ html-kb/
 `-- README.md
 ```
 
-The `articles` table has `format` (`html`, `pdf`, `image`, or `note`),
-`page_count`, `image_width`, `image_height`, and `note_content`. For a note,
-`articles/` holds the ready HTML document used for viewing and archiving, while
-`note_content` holds the editable content for Umo Editor. `categories` has
-`parent_id` for one level of subsections with `ON DELETE CASCADE`. On startup
-the app updates an old database schema and keeps sections and material
+The `articles` table stores `format` (`html`, `pdf`, `image`, or `note`),
+`page_count`, `image_width`, `image_height`, and `note_content`. For notes,
+`articles/` holds the HTML document used for viewing and archiving;
+`note_content` holds the editable Umo Editor content. `categories.parent_id`
+stores the one level of subsections and uses `ON DELETE CASCADE`. On startup,
+the app migrates older database schemas and keeps section and material
 assignments.
 
-HTML import strips `<script>`, `<style>`, `<noscript>`, `<svg>`, and similar
-tags from the extracted text. The title comes from `og:title`, `<title>`, or
-the first `<h1>`. The source URL comes from `rel="canonical"`, `og:url`,
-`<base href>`, or a `saved from url` comment. The importer detects the
-encoding: UTF-8, meta charset, or cp1251.
+During HTML import, the app removes `<script>`, `<style>`, `<noscript>`,
+`<svg>`, and similar tags from the text used for search. It takes the title
+from `og:title`, `<title>`, or the first `<h1>`. It takes the source URL from
+`rel="canonical"`, `og:url`, `<base href>`, or a `saved from url` comment.
+Supported encoding detection includes UTF-8, meta charset, and cp1251.
 
 The note editor sources are in `note-editor/`; the built files in
 `app/static/umo/` are already in the repository and do not need Node.js. After
@@ -321,30 +314,27 @@ access for dependencies).
 
 ### Search
 
-- FTS5 table `articles_fts` stores `title_stem`, `text_stem`, and `tags_stem`.
-- Queries and documents (HTML, PDF, note text, image titles, and tags) go
-  through the stemmer.
-- Multiple words are combined with AND; title and tag matches weigh more than
-  text matches.
-- The section filter includes subsections, and results show the label
-  `Section / Subsection`.
-- If FTS returns nothing, a substring search is used.
-- Results are limited to 100 and sorted by relevance.
+Search uses the FTS5 table `articles_fts`, which stores `title_stem`,
+`text_stem`, and `tags_stem`. The stemmer processes queries and HTML, PDF, note,
+and image-title text, as well as tags. Multiple words use AND. Title and tag
+matches rank above text matches. Section filters include subsections, and
+results show `Section / Subsection`. If FTS finds no match, the app tries a
+substring search. It returns up to 100 results, sorted by relevance.
 
 ### ZIP backup
 
-On the `Manage sections` page, `Database backup` has `Download ZIP` and
-`Import ZIP...` buttons.
+On the `Manage sections` page, open `Database backup` to use `Download ZIP` or
+`Import ZIP...`.
 
-- `Download ZIP` starts a background export (`POST /api/archive/export/start`),
-  shows stages and a progress bar, then downloads the archive from
-  `/archive/export/<job_id>/download`. The direct `GET /archive/export` link
-  works without JavaScript.
-- `Import ZIP...` asks for confirmation, uploads the archive (upload progress is
-  shown from XHR data), then starts the background import. On success it
-  replaces the database and reloads the page with a message; on failure the
-  current database is unchanged and the failed stage is marked red with the
-  error text.
+- `Download ZIP` starts a background export with
+  `POST /api/archive/export/start`. The page shows the stages and a progress
+  bar, then downloads the archive from `/archive/export/<job_id>/download`.
+  The direct `GET /archive/export` link also works without JavaScript.
+- `Import ZIP...` asks for confirmation, uploads the archive, and reports
+  upload progress from XHR data before starting the background import. On
+  success, it replaces the database and reloads the page with a message. On
+  failure, the current database stays in place and the failed stage shows the
+  error in red.
 
 Stages: export runs `Preparing file list`, `Packing files into archive` (file i
 of N, X MB of Y MB), `Finalizing archive`, `Done`. Import runs `Uploading
@@ -352,9 +342,9 @@ archive`, `Validating archive`, `Extracting and verifying SHA-256` (file i of
 N, X MB of Y MB), `Building database and search index` (i of N materials),
 `Replacing current database`, `Done`.
 
-`GET /api/archive/jobs/<job_id>` returns task status. Only one archive
-operation runs at a time. Task data is kept in server memory, and a finished
-export stays downloadable for one hour.
+`GET /api/archive/jobs/<job_id>` returns the job status. The server runs one
+archive operation at a time. It keeps job data in memory and keeps a finished
+export available for one hour.
 
 The archive layout is:
 
@@ -379,14 +369,15 @@ kb-archive-....zip
 - `links`: `id`, `article_id`, `kind` (`article`, `video`, `file`, `web`),
   `title`, `url`, `target_article_id`, `file_id`, `created_at`.
 
-Import checks the archive format and version, paths (path traversal), links
-between entities, file existence, and the SHA-256 of every material file. It
-builds the new database in a temporary folder (SQLite, `articles/`, `files/`,
-and a rebuilt FTS index) and replaces `data/` only after the build succeeds; an
-error leaves the current database untouched. Section, material, link, and
-attachment IDs are kept, so links and attachments point to the same entities
-after import. Import replaces sections, subsections, materials, tags, links,
-attachments, and files with the archive contents.
+Import checks the archive format and version, paths (including path traversal),
+links between entities, file existence, and each material file's SHA-256. It
+builds a database, `articles/`, `files/`, and a rebuilt FTS index in a
+temporary folder.
+Only after that succeeds does it replace `data/`; a failed import leaves the
+current database in place. It keeps section, material, link, and attachment
+IDs, so links and attachments still refer to the same records. The archive
+replaces the database's sections, subsections, materials, tags, links,
+attachments, and files.
 
 CLI examples:
 
@@ -395,37 +386,38 @@ CLI examples:
 ./kb import-zip ~/backups/kb-2026-12-23.zip --yes
 ```
 
-Without `--yes`, `import-zip` asks for confirmation. Copying `data/` with
-`cp -a data ~/backups/...` is still a complete snapshot.
+Without `--yes`, `import-zip` asks for confirmation. You can also make a full
+snapshot by copying `data/` with `cp -a data ~/backups/...`.
 
 ## Known limitations
 
-- There is no authentication. I would not expose the port directly to the
-  internet; use a local or trusted network, or put a reverse proxy with
-  authentication in front of it.
-- Scripts in saved HTML pages do not run. If a page needs JavaScript to display,
-  open the original file in a browser. SingleFile pages import as one HTML
-  file; older "Web page, complete" saves with a `_files` folder do not bring
-  that folder along, so re-save them with SingleFile.
-- Links, tags, and files are stored in the database as records attached to a
-  material. The original HTML or PDF file is not changed.
+- There is no authentication. Do not expose the port directly to the internet.
+  Use a local or trusted network, or put a reverse proxy with authentication in
+  front.
+- Scripts in saved HTML pages do not run. Pages that need JavaScript may not
+  display; open the original file in a browser. SingleFile pages import as one
+  HTML file. The older "Web page, complete" format stores assets in a `_files`
+  folder, which is not imported. Save those pages with SingleFile instead.
+- Links, tags, and files are database records attached to a material; they do
+  not change the original HTML or PDF.
 - Search covers HTML text, the PDF text layer, and image titles and tags. It
-  does not search inside attachments or image pixels.
-- There is no OCR for images or scanned PDFs; a PDF without a text layer still
-  opens and is found by title, tags, and description, but not by its text.
-- EXIF metadata is not read from images. The date comes from the file mtime;
-  author, camera, and geolocation are not extracted.
-- Password-protected PDFs import, but without the password text is not
-  extracted and the built-in viewer may not open them; the `Open in new tab` /
-  browser PDF viewer is the fallback.
+  does not search attachments or image pixels.
+- There is no OCR for images or scanned PDFs. A PDF without a text layer opens
+  and can be found by title, tags, and description, but not by its text.
+- The app does not read image EXIF data. It uses the file modification time and
+  does not extract author, camera, or location.
+- Password-protected PDFs import, but the app cannot extract their text without
+  a password, and its built-in viewer may not open them. Try `Open in new tab`
+  or the browser's PDF viewer.
 - Umo Editor itself uses English (`en-US`) because the package has no Russian
   locale. The note editor shell (title, section, tags, buttons, statuses, and
   the "Start writing a note..." placeholder) follows the chosen interface
   language. A note stores inserted images/files as data URLs, each limited to
   15 MB, so large attachments increase the size of the database and ZIP
   archive. A note can be opened as HTML in a new tab and edited with `Edit`.
-- ZIP import replaces the whole database; export first if the current state is
-  needed. Only `html-kb-archive` version 1 archives from this app are accepted.
+- ZIP import replaces the whole database. Export first if you need to keep its
+  current contents. The app accepts only its own `html-kb-archive` version 1
+  files.
 
 ## Licenses
 
