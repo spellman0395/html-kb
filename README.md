@@ -53,10 +53,9 @@ A few features worth pointing out:
   have subsections with the same name. Deleting a section also deletes its
   subsections; materials move to `Uncategorized`.
 - **Importing files.** HTML, PDF, JPG, and PNG files can be imported from the
-  command line or dragged into the web interface. Duplicates are checked by
-  SHA-256 and skipped. On the `Add file` page, the chosen section and tags
-  apply to every file in the upload; an existing duplicate gets the new
-  section and the tags are appended.
+  command line or dragged into the web interface. On the `Add file` page, the
+  chosen section and tags apply to every file in the upload; an existing
+  duplicate gets the new section and the tags are appended.
 - **Notes.** Notes use Umo Editor (Vue 3 + Tiptap) stored locally in
   `app/static/umo/`. A note has a title, section/subsection, and tags, and is
   saved as HTML. Images and files inserted into a note are kept inside that
@@ -419,8 +418,6 @@ Without `--yes`, `import-zip` asks for confirmation. Copying `data/` with
 - Password-protected PDFs import, but without the password text is not
   extracted and the built-in viewer may not open them; the `Open in new tab` /
   browser PDF viewer is the fallback.
-- PDF text extraction uses `poppler-utils` or the included `pypdf` engine; PDF
-  viewing uses PDF.js and does not need poppler.
 - Umo Editor itself uses English (`en-US`) because the package has no Russian
   locale. The note editor shell (title, section, tags, buttons, statuses, and
   the "Start writing a note..." placeholder) follows the chosen interface
