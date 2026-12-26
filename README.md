@@ -1,483 +1,506 @@
-# База знаний для HTML-страниц, PDF, изображений и заметок
+# Knowledge Base for HTML Pages, PDFs, Images and Notes
 
-Локальное приложение для систематизации статей, сохранённых через **SingleFile**,
-**PDF-документов**, **изображений JPEG/PNG** и собственных **заметок** (редактор
-Umo Editor): главная страница с областями знаний, полнотекстовый поиск по русским
-словоформам, теги и ссылки на другие материалы. Работает на Debian без сторонних
-Python-пакетов и без интернета.
+A local application for organizing articles saved with **SingleFile**, **PDF documents**,
+**JPEG/PNG images** and your own **notes** (the Umo Editor): a home page with knowledge
+areas, full-text search with Russian and English word forms, tags and links to other
+materials. It runs on Debian without third-party Python packages and without internet
+access.
 
-Оригинальные файлы не изменяются: при импорте они копируются в `data/articles/`,
-а метаданные и текст для поиска складываются в SQLite. HTML, PDF, изображения и заметки
-открываются в одном встроенном просмотрщике на странице материала.
+Original files are never modified: on import they are copied to `data/articles/`, while
+metadata and search text are stored in SQLite. HTML pages, PDFs, images and notes open in
+a single built-in viewer on the article page.
 
-## Возможности
+## Features
 
-- **Главная — каталог по областям знаний.** Сверху расположен список разделов верхнего
-  уровня со счётчиками; нажатие на раздел открывает его материалы вместе с материалами
-  подразделов. Подразделы показываются компактными фильтрами только внутри выбранного
-  раздела — главная и карточки статей остаются чистыми. Кнопка «⚙ Настройка разделов»
-  ведёт на отдельную страницу управления разделами и подразделами.
-- **Разделы и подразделы.** Один уровень вложенности: у каждого раздела могут быть
-  подразделы. Управление (создание, переименование, удаление) — на странице `/sections`.
-  В карточках и на странице материала раздел выбирается из сгруппированного списка
-  (`Раздел / Подраздел`); там же можно создать новый раздел верхнего уровня. Одинаковые
-  названия подразделов в разных разделах разрешены. При удалении раздела удаляются и его
-  подразделы, а материалы переходят в «Без раздела».
-- **Импорт HTML, PDF и изображений.** Командой из папки или перетаскиванием файлов
-  в веб-интерфейсе. Поддерживаются `.html`, `.htm`, `.pdf`, `.jpg`, `.jpeg`, `.png`;
-  дубликаты по содержимому определяются по SHA-256 и пропускаются. На странице
-  «+ Добавить файл» можно заранее выбрать раздел (включая подраздел) и указать теги —
-  они применятся ко всем файлам загрузки; для уже существующих дубликатов выбранный
-  раздел обновится, а теги дополнятся.
-- **Заметки с Umo Editor.** На главной есть кнопка «+ Новая заметка»: открывается
-  полноценный редактор Umo Editor (Vue 3 + Tiptap), упакованный локально в
-  `app/static/umo/`. Заметка получает название, раздел/подраздел и теги, сохраняется
-  в HTML и дальше ничем не отличается от остальных материалов: карточка в разделе,
-  полнотекстовый поиск, теги, ссылки и вложения, экспорт в ZIP, удаление. На странице
-  заметки есть кнопка «✎ Редактировать», открывающая её снова в Umo Editor.
-  Вставленные в заметку изображения/файлы сохраняются внутри её HTML как data URL
-  (ограничение 15 МБ на файл), поэтому заметка остаётся самодостаточной.
-- **Полнотекстовый поиск.** Индексируются заголовок, теги и весь текст HTML-страниц
-  и PDF. Учитываются русские и английские словоформы (`нейросеть` находит `нейросети`,
-  `книга` — `книги`). Есть подсветка совпадений в сниппетах и фильтр по разделу.
-- **Теги для изображений.** JPG/PNG импортируются как полноценные материалы: им
-  назначаются раздел, теги и название, к ним прикрепляются ссылки и файлы. Поиск находит
-  изображения по названию и тегам (с учётом словоформ). Содержимое картинок не
-  распознаётся (OCR нет), поэтому теги — основной способ сделать их находимыми.
-- **Единый просмотр HTML, PDF, изображений и заметок.** Всё открывается в одном блоке
-  на странице материала, с одинаковой внешней панелью и кнопкой «Открыть в новой вкладке»:
-  - HTML-страница — с сохранением вёрстки и картинок;
-  - PDF — встроенный просмотрщик на PDF.js: страницы, масштаб, «По ширине»;
-  - изображение — встроенный просмотрщик: вписать в окно, масштаб `−` / `+`,
-    «По размеру», `1:1`, размеры в пикселях;
-  - заметка — аккуратно свёрстанный текст в собственной HTML-обёртке с кнопкой
-    «✎ Редактировать».
-- **Экспорт и импорт ZIP-архива.** На странице «⚙ Настройка разделов» есть блок
-  «Резервная копия базы»: кнопка «Скачать ZIP» выгружает все файлы и `manifest.json`
-  со сведениями о разделах, подразделах, тегах, ссылках, вложениях и тексте материалов.
-  Кнопка «Импортировать ZIP…» загружает такой архив и **полностью заменяет текущую базу**
-  (разделы, подразделы, материалы, теги, ссылки, вложения и файлы). Также доступны
-  команды `./kb export` и `./kb import-zip`.
-- **Скачивание статей.** Любую статью, PDF, изображение или заметку можно скачать
-  исходным файлом через `/download/<id>` (`Content-Disposition: attachment`):
-  - кнопка «⬇» на карточке материала и в результатах поиска (включая карточки заметок);
-  - кнопка «Скачать ↓» на странице материала и на странице `/open/<id>`.
-- **Прикреплённые файлы.** На странице любого материала (HTML, PDF, изображение, заметка)
-  сразу под заголовком расположен отдельный блок «Прикреплённые файлы» с кнопкой
-  «📎 Прикрепить файл» и списком вложений. Можно загрузить несколько файлов сразу;
-  каждый пункт списка кликабелен и скачивает файл (плюс есть кнопка удаления).
-- **Ссылки и материалы внутри статьи.** К материалу добавляются:
-  - ссылки на другие статьи, документы и изображения базы;
-  - видео (YouTube и любые http(s)-ссылки);
-  - внешние ссылки.
-- **Просмотр в новой вкладке с вложениями.** Кнопка «Открыть в новой вкладке ↗» на
-  карточке, в поиске и на странице материала открывает страницу `/open/<id>`: сверху
-  у неё панель с кнопками «← К статье», «На главную» и «В раздел» (ведёт на страницу
-  раздела статьи, для материалов без раздела — на «Без раздела»), названием и списком
-  прикреплённых файлов (каждый пункт скачивается по клику, рядом — кнопка «📎 Добавить
-  файл»), а ниже — сама сохранённая страница/PDF/изображение/заметка. Панель не
-  закреплена: при прокрутке содержимого она уезжает вверх вместе с началом страницы,
-  освобождая весь экран.
-- **Метаданные:**
-  - HTML — заголовок, URL источника, сайт, описание, дата сохранения;
-  - PDF — заголовок из метаданных (или первая строка текста / имя файла), число страниц,
-    описание (Subject или начало текста), дата сохранения, размер;
-  - изображение — название из имени файла, формат (JPG/PNG), ширина и высота в пикселях,
-    размер файла, дата сохранения;
-  - заметка — название, раздел/подраздел, теги, HTML-содержимое Umo Editor и
-    извлечённый из него текст для поиска.
-  Заголовок, теги и раздел можно править в интерфейсе.
-- **Безопасность просмотра:** скрипты внутри сохранённых HTML-страниц отключаются
-  (sandbox + CSP). PDF рендерится через PDF.js на canvas; исполнение JavaScript из PDF
-  отключено (`isEvalSupported: false`). Изображения отдаются только как `image/jpeg` /
-  `image/png` с `X-Content-Type-Options: nosniff`. HTML заметок при сохранении
-  очищается от `<script>`/`<iframe>`/обработчиков событий и `javascript:`-ссылок,
-  а просмотр идёт в sandbox-области, как у обычных HTML-страниц.
-- **Страница «Настройки» (`/settings`).** Кнопка «⚙ Настройки» есть на главной и в верхней
-  навигации. На странице можно:
-  - выбрать **язык интерфейса — русский или английский** (при первом запуске, пока
-    настройки ещё не сохранены, используется **английский**; выбранный язык
-    запоминается в `settings.json` и используется при следующих запусках). Переведены страницы
-    приложения (главная, поиск, добавление файлов, разделы, настройки, материалы),
-    шапка `/open/<id>`, просмотрщики PDF/изображений, оболочка редактора заметок,
-    меню трея, уведомления и динамические сообщения/подтверждения; выбор сохраняется
-    в `settings.json` и применяется сразу;
-  - выбрать **светлую или тёмную тему** всего интерфейса (главная, поиск, страницы
-    материалов, настроек, разделов, просмотрщики PDF/изображений и шапка `/open/<id>`);
-  - задать **цвет подсветки кнопки для каждого раздела и подраздела** (и для «Без
-    раздела»): цвет точки, рамки/подсветки кнопки раздела на главной, активного
-    подраздела и заголовка раздела. Цвета выбираются пипеткой, выбор сохраняется и
-    применяется сразу; возврат к цвету по умолчанию снимает переопределение;
-  - управлять **всеми настройками сервера из трея**: видеть текущий адрес (локальный и,
-    при включённой локальной сети, сетевые адреса), менять порт и включать/выключать
-    доступ из локальной сети. При запуске через `./kb serve` изменения применяются
-    сразу: сервер перезапускается, страница открывается по новому адресу, а меню трея
-    обновляется. Если сервер запущен без динамического контроллера (например, напрямую
-    через `KBHTTPServer`), настройки сохраняются и применяются после перезапуска;
-  - настроить **место хранения базы** (раздел «Хранение базы»): показан текущий путь к
-    папке с `kb.sqlite3`, `articles/` и `files/`. При указании новой несуществующей
-    или пустой папки текущая база переносится туда; если в папке уже есть
-    `kb.sqlite3` — приложение подключается к существующей базе. Путь сохраняется в
-    `settings.json` и используется при следующих запусках (его перекрывают
-    `--data` / `KB_DATA`).
-  Тема, язык, цвета разделов и место хранения базы хранятся в том же
-  `~/.config/html-kb/settings.json`.
-- **Иконка в системном трее и настройки сервера.** При запуске `./kb serve` в трее
-  (StatusNotifierItem) появляется синяя иконка «К». Клик по ней открывает меню:
-  - **«Сейчас: http://127.0.0.1:<порт>/»** — адрес, по которому приложение работает
-    в данный момент; при включённой локальной сети ниже добавляются адреса
-    **«В сети: http://<IP>:<порт>/»** для каждого сетевого интерфейса;
-  - **«Открыть в браузере»** — открывает текущий адрес в браузере по умолчанию;
-  - **«Изменить порт (сейчас …)…»** — запрашивает новый порт (1–65535), проверяет,
-    что он свободен, перезапускает сервер на нём и сохраняет настройку;
-  - **«Доступ из локальной сети: включён/выключен»** — переключает привязку сервера
-    между `127.0.0.1` (только этот компьютер) и `0.0.0.0` (доступ из локальной сети);
-  - **«Выход»** — корректно останавливает сервер и убирает иконку.
-  Настройки (порт, режим сети, тема, язык и цвета разделов) хранятся в `~/.config/html-kb/settings.json`
-  (или `$XDG_CONFIG_HOME/html-kb/settings.json`, переопределяется переменной
-  `KB_CONFIG`) и применяются при следующем запуске. Флаги `./kb serve --port N
-  --host H` переопределяют настройки на один запуск, `--no-tray` отключает иконку.
-  Для трея в исходниках используется GTK 3 (`python3-gi`) + `libayatana-appindicator3`,
-  а если их нет — автономный StatusNotifierItem на чистом Python (`jeepney`, лежит
-  в `app/vendor`) через системный сессионный D-Bus. Диалог порта в автономном режиме
-  открывает страницу настроек в браузере; `zenity`/`kdialog` и `notify-send` не
-  обязательны. Если графики или D-Bus нет, сервер работает в терминале как раньше.
-- **Минимум зависимостей:** Python 3.10+ и встроенный SQLite с FTS5. Для извлечения
-  текста PDF используются `pdfinfo`/`pdftotext` из `poppler-utils`, если они есть;
-  если их нет — встроенный чистый Python-движок `pypdf` (`app/vendor/pypdf`).
-  PDF.js, Snowball-стеммеры (`app/vendor/snowball`) и собранный редактор заметок
-  Umo Editor лежат локально в `app/static/`. В AppImage всё необходимое, включая
-  интерпретатор Python, уже встроено.
+- **Home page — a catalog organized by knowledge areas.** At the top is a list of
+  top-level sections with counters; clicking a section opens its materials together with
+  the materials of its subsections. Subsections are shown as compact filters only inside
+  the selected section — the home page and article cards stay clean. The
+  **⚙ Manage sections** button opens a dedicated page for managing sections and
+  subsections.
+- **Sections and subsections.** One level of nesting: each section can have subsections.
+  Management (create, rename, delete) is on the `/sections` page. On cards and on the
+  article page, the section is selected from a grouped list (`Section / Subsection`);
+  a new top-level section can also be created there. Subsections with the same name in
+  different sections are allowed. Deleting a section also deletes its subsections, and
+  materials move to **Uncategorized**.
+- **HTML, PDF and image import.** From the command line (a folder) or by dragging files
+  into the web interface. Supports `.html`, `.htm`, `.pdf`, `.jpg`, `.jpeg`, `.png`;
+  content duplicates are detected by SHA-256 and skipped. On the **+ Add file** page you
+  can pre-select a section (including a subsection) and enter tags — they are applied to
+  all files in the upload; for existing duplicates the selected section is updated and
+  tags are appended.
+- **Notes with Umo Editor.** The home page has a **+ New note** button that opens the
+  full Umo Editor (Vue 3 + Tiptap), bundled locally in `app/static/umo/`. A note gets a
+  title, section/subsection and tags, is saved as HTML and behaves like any other
+  material afterwards: a card in its section, full-text search, tags, links and
+  attachments, ZIP export, deletion. The note page has an **✎ Edit** button that reopens
+  it in Umo Editor. Images/files inserted into a note are stored inside its HTML as data
+  URLs (15 MB per file limit), so the note remains self-contained.
+- **Full-text search.** The title, tags and all text of HTML pages and PDFs are indexed.
+  Russian and English word forms are handled (Russian words are matched across
+  grammatical cases, and English `book` matches `books`). Matching text is highlighted in
+  snippets, and results can be filtered by section.
+- **Tags for images.** JPG/PNG files are imported as full-fledged materials: they can be
+  assigned a section, tags and a title, and links and files can be attached to them.
+  Search finds images by title and tags (including word forms). Image contents are not
+  recognized (no OCR), so tags are the main way to make them discoverable.
+- **Unified viewing of HTML, PDFs, images and notes.** Everything opens in the same
+  block on the article page, with the same outer toolbar and **Open in new tab**
+  button:
+  - HTML page — preserving its layout and images;
+  - PDF — built-in PDF.js viewer: pages, zoom, **Fit width**;
+  - image — built-in viewer: fit to window, zoom `−` / `+`, **Fit**, `1:1`, pixel
+    dimensions;
+  - note — neatly rendered text in its own HTML wrapper with an **✎ Edit** button.
+- **ZIP archive export and import.** On the **⚙ Manage sections** page there is a
+  **Database backup** block: the **Download ZIP** button exports all files and
+  `manifest.json` with information about sections, subsections, tags, links, attachments
+  and article text. The **Import ZIP…** button uploads such an archive and **completely
+  replaces the current database** (sections, subsections, materials, tags, links,
+  attachments and files). The CLI also provides `./kb export` and `./kb import-zip`.
+- **Downloading articles.** Any article, PDF, image or note can be downloaded as its
+  original file via `/download/<id>` (`Content-Disposition: attachment`):
+  - the **⬇** button on a material card and in search results (including note cards);
+  - the **Download ↓** button on the article page and on the `/open/<id>` page.
+- **Attached files.** On any material page (HTML, PDF, image, note), right below the
+  title there is a separate **Attached files** block with an **📎 Attach file** button
+  and a list of attachments. You can upload several files at once; every list item is
+  clickable and downloads the file (there is also a delete button).
+- **Links and materials inside an article.** You can add:
+  - links to other articles, documents and images in the database;
+  - videos (YouTube and any http(s) links);
+  - external links.
+- **Viewing in a new tab with attachments.** The **Open in new tab ↗** button on a card,
+  in search and on the article page opens `/open/<id>`: at the top there is a toolbar
+  with **← Back to article**, **Home** and **To section** buttons (the latter opens the
+  article's section page, or **Uncategorized** for materials without a section), the
+  title and the list of attached files (each item downloads on click, with an **📎 Add
+  file** button next to them); below is the saved page/PDF/image/note itself. The toolbar
+  is not pinned: when you scroll the content it scrolls away with the top of the page,
+  freeing the whole screen.
+- **Metadata:**
+  - HTML — title, source URL, site, description, save date;
+  - PDF — title from metadata (or the first line of text / file name), page count,
+    description (Subject or beginning of text), save date, size;
+  - image — title from the file name, format (JPG/PNG), width and height in pixels,
+    file size, save date;
+  - note — title, section/subsection, tags, Umo Editor HTML content and the text
+    extracted from it for search.
+  The title, tags and section can be edited in the interface.
+- **Viewing security:** scripts inside saved HTML pages are disabled (sandbox + CSP).
+  PDFs are rendered by PDF.js onto a canvas; JavaScript execution from PDFs is disabled
+  (`isEvalSupported: false`). Images are served only as `image/jpeg` / `image/png` with
+  `X-Content-Type-Options: nosniff`. Note HTML is sanitized on save to remove
+  `<script>`/`<iframe>`/event handlers and `javascript:` links, and is viewed in a
+  sandboxed area just like regular HTML pages.
+- **Settings page (`/settings`).** The **⚙ Settings** button is available on the home
+  page and in the top navigation. There you can:
+  - choose the **interface language — Russian or English** (on the first launch, before
+    settings are saved, **English** is used; the selected language is stored in
+    `settings.json` and used on subsequent launches). The application pages (home,
+    search, add files, sections, settings, materials), the `/open/<id>` header, PDF/image
+    viewers, the note editor shell, tray menu, notifications and dynamic
+    messages/confirmations are translated; the choice is saved in `settings.json` and
+    applied immediately;
+  - choose a **light or dark theme** for the whole interface (home, search, material
+    pages, settings, sections, PDF/image viewers and the `/open/<id>` header);
+  - set the **highlight color of each section and subsection button** (and for
+    **Uncategorized**): the dot color, the border/highlight of the section button on the
+    home page, the active subsection and the section heading. Colors are picked with a
+    color picker, saved and applied immediately; choosing the default color again
+    removes the override;
+  - manage **all server settings from the tray** on the same page: see the current
+    address (local, and network addresses when local network access is enabled), change
+    the port and enable/disable local network access. When started via `./kb serve`,
+    changes apply immediately: the server restarts, the page opens at the new address
+    and the tray menu is updated. If the server runs without a dynamic controller (for
+    example, directly via `KBHTTPServer`), settings are saved and applied after a
+    restart;
+  - configure the **database storage location** (**Database storage** section): it shows
+    the current path to the folder containing `kb.sqlite3`, `articles/` and `files/`.
+    If you specify a new non-existent or empty folder, the current database is moved
+    there; if the folder already contains `kb.sqlite3`, the app connects to that existing
+    database. The path is saved in `settings.json` and used on subsequent launches (it
+    can be overridden by `--data` / `KB_DATA`).
+  The theme, language, section colors and database storage location are stored in the
+  same `~/.config/html-kb/settings.json`.
+- **System tray icon and server settings.** When `./kb serve` starts, a blue **K** icon
+  appears in the system tray (StatusNotifierItem). Clicking it opens a menu:
+  - **Current: http://127.0.0.1:<port>/** — the address the app is currently running
+    at; when local network access is enabled, **On network: http://<IP>:<port>/** lines
+    are added below for every network interface;
+  - **Open in browser** — opens the current address in the default browser;
+  - **Change port (currently …)…** — prompts for a new port (1–65535), verifies that it
+    is free, restarts the server on it and saves the setting;
+  - **Local network access: enabled/disabled** — switches the server binding between
+    `127.0.0.1` (this computer only) and `0.0.0.0` (access from the local network);
+  - **Exit** — gracefully stops the server and removes the icon.
+  Settings (port, network mode, theme, language and section colors) are stored in
+  `~/.config/html-kb/settings.json` (or `$XDG_CONFIG_HOME/html-kb/settings.json`,
+  overridden by the `KB_CONFIG` variable) and applied on the next launch. The
+  `./kb serve --port N --host H` flags override settings for one run; `--no-tray`
+  disables the tray icon. In the source build the tray uses GTK 3 (`python3-gi`) +
+  `libayatana-appindicator3`, and if they are unavailable it falls back to a standalone
+  StatusNotifierItem written in pure Python (`jeepney`, bundled in `app/vendor`) over the
+  system session D-Bus. In standalone mode the port dialog opens the settings page in
+  the browser; `zenity`/`kdialog` and `notify-send` are optional. If there is no graphics
+  session or D-Bus, the server simply runs in the terminal as before.
+- **Minimal dependencies:** Python 3.10+ and built-in SQLite with FTS5. PDF text
+  extraction uses `pdfinfo`/`pdftotext` from `poppler-utils` when available; if not, a
+  built-in pure-Python `pypdf` engine is used (`app/vendor/pypdf`). PDF.js, Snowball
+  stemmers (`app/vendor/snowball`) and the bundled Umo Editor note editor live locally
+  in `app/static/`. In the AppImage everything needed, including the Python interpreter,
+  is bundled.
 
-## Быстрый старт
+## Quick Start
 
 ```bash
 cd ~/html-kb
 
-# 1. Импортировать все HTML, PDF и изображения из папки (рекурсивно)
+# 1. Import all HTML, PDF and image files from a folder (recursively)
 ./kb import ~/Downloads/saved-pages
 
-# 2. Запустить приложение
+# 2. Start the application
 ./kb serve
 ```
 
-Откройте <http://127.0.0.1:8765>. В системном трее появится иконка «К»: через её меню
-можно посмотреть текущий адрес, открыть его в браузере, сменить порт и включить или
-выключить доступ из локальной сети.
+Open <http://127.0.0.1:8765>. A blue **K** icon appears in the system tray; its menu lets
+you view the current address, open it in the browser, change the port and enable or
+disable local network access.
 
-Дальше:
+Next steps:
 
-1. Нажмите «⚙ Настройка разделов» на главной. На странице настройки создайте разделы
-   верхнего уровня и подразделы внутри них.
-2. Нажмите на нужный раздел в списке сверху, чтобы открыть его материалы. Внутри раздела
-   можно отфильтровать карточки по подразделу. Раздел или подраздел выбирается из
-   сгруппированного списка на карточке или на странице материала; пункт «＋ Новый раздел…»
-   создаёт раздел верхнего уровня. Теги задаются на странице материала.
-3. Чтобы создать заметку, нажмите «+ Новая заметка» на главной (если открыт раздел,
-   он подставится автоматически). Введите название, при необходимости выберите раздел
-   и теги, напишите текст в Umo Editor и нажмите «Сохранить». Заметку потом можно
-   открыть как обычный материал и отредактировать кнопкой «✎ Редактировать».
-4. Нажмите «⚙ Настройки» на главной (или в верхней навигации), чтобы выбрать язык
-   интерфейса (русский/английский), светлую или тёмную тему, настроить цвет подсветки
-   кнопок разделов, а также изменить порт и доступ из локальной сети — те же настройки,
-   что и в меню трея.
-5. Чтобы загрузить HTML, PDF или изображение, нажмите «+ Добавить файл» справа вверху:
-   выберите раздел (можно подраздел), при желании впишите теги через запятую и
-   перетащите файлы в область загрузки. Те же раздел и теги можно назначить позже на
-   странице материала или на карточке.
-6. Откройте материал: HTML, PDF, изображение или заметка появятся в едином встроенном
-   просмотрщике. В блоке «Прикреплённые файлы» сверху можно прикрепить файлы, а ниже,
-   в блоке «Ссылки и материалы», добавляются связанные статьи, видео и внешние ссылки.
-7. Для изображений назначьте теги (например, `схема`, `серверы`, `инфраструктура`) —
-   по ним изображения находятся через поиск.
-8. Ищите через строку поиска сверху или большую строку на главной.
-7. Для резервной копии откройте «⚙ Настройка разделов» → «Скачать ZIP». Импорт архива
-   из того же блока полностью заменяет текущую базу содержимым архива.
+1. Click **⚙ Manage sections** on the home page. On the management page create
+   top-level sections and subsections inside them.
+2. Click a section in the list at the top to open its materials. Inside a section you
+   can filter cards by subsection. A section or subsection is selected from the grouped
+   list on a card or on the article page; the **＋ New section…** item creates a top-level
+   section. Tags are set on the article page.
+3. To create a note, click **+ New note** on the home page (if a section is open it is
+   pre-selected automatically). Enter a title, optionally choose a section and tags,
+   write the text in Umo Editor and click **Save**. The note can later be opened like
+   any other material and edited with the **✎ Edit** button.
+4. Click **⚙ Settings** on the home page (or in the top navigation) to choose the
+   interface language (Russian/English), light or dark theme, section button highlight
+   colors, and to change the port and local network access — the same settings as in the
+   tray menu.
+5. To upload an HTML file, PDF or image, click **+ Add file** in the top right: choose a
+   section (including a subsection), optionally enter comma-separated tags and drag the
+   files into the upload area. The same section and tags can also be assigned later on
+   the article page or on the card.
+6. Open a material: HTML, PDF, image or note appears in the unified built-in viewer. In
+   the **Attached files** block at the top you can attach files; below, in the **Links
+   and materials** block, related articles, videos and external links are added.
+7. For images, assign tags (for example `schemas`, `servers`, `infrastructure`) — this
+   is how images are found through search.
+8. Search using the search bar at the top or the large search field on the home page.
+9. For a backup, open **⚙ Manage sections** → **Download ZIP**. Importing an archive
+   from the same block completely replaces the current database with the archive
+   contents.
 
-## Команды
+## Commands
 
 ```text
-./kb [--data ПАПКА] serve [--host АДРЕС] [--port ПОРТ] [--no-tray]
-./kb [--data ПАПКА] import ФАЙЛ_ИЛИ_ПАПКА [ЕЩЁ ...]
-./kb [--data ПАПКА] list
-./kb [--data ПАПКА] stats
-./kb [--data ПАПКА] reindex
-./kb [--data ПАПКА] export [архив.zip]
-./kb [--data ПАПКА] import-zip архив.zip [--yes]
+./kb [--data FOLDER] serve [--host ADDRESS] [--port PORT] [--no-tray] [--bg]
+./kb [--data FOLDER] import FILE_OR_FOLDER [MORE ...]
+./kb [--data FOLDER] list
+./kb [--data FOLDER] stats
+./kb [--data FOLDER] reindex
+./kb [--data FOLDER] export [archive.zip]
+./kb [--data FOLDER] import-zip archive.zip [--yes]
 ```
 
-- `serve` — запустить веб-интерфейс и иконку в трее. По умолчанию адрес и порт берутся
-  из `~/.config/html-kb/settings.json` (изначально `127.0.0.1:8765`); `--host` и `--port`
-  переопределяют их на текущий запуск, `--no-tray` отключает иконку в трее.
-- `serve --bg` — запустить сервер в фоне, отвязанным от терминала: команда сразу
-  печатает адрес, PID, путь к логу и PID-файлу и возвращает управление, а приложение
-  продолжает работать после закрытия терминала (создаётся новая сессия, SIGHUP
-  игнорируется). PID и лог: `~/.local/state/html-kb/serve.pid` и
-  `~/.local/state/html-kb/serve.log` (`$XDG_STATE_HOME/html-kb`). Остановить:
-  `kill $(cat ~/.local/state/html-kb/serve.pid)`. Короткая форма `./kb --bg`
-  (и `./html-kb-*.AppImage --bg`) равносильна `serve --bg`.
-- `import` — рекурсивно импортировать `.html`, `.htm`, `.pdf`, `.jpg`, `.jpeg`, `.png`;
-  можно передавать несколько путей. Уже импортированные файлы (совпадает SHA-256)
-  пропускаются. Повторный импорт безопасен.
-- `list` — вывести материалы в консоль.
-- `stats` — показать количество материалов (и из них PDF и изображений), разделов, ссылок
-  и объём.
-- `reindex` — перестроить FTS-индекс (например, после ручного изменения БД).
-- `export [архив.zip]` — экспортировать базу в ZIP-архив (по умолчанию создаётся
-  `kb-archive-ГГГГММДД-ЧЧММСС.zip` в текущей папке).
-- `import-zip архив.zip [--yes]` — импортировать ZIP-архив с полной заменой текущей базы.
-  Без `--yes` команда спрашивает подтверждение.
+- `serve` — start the web interface and the tray icon. By default the address and port
+  come from `~/.config/html-kb/settings.json` (initially `127.0.0.1:8765`); `--host` and
+  `--port` override them for the current run, `--no-tray` disables the tray icon.
+- `serve --bg` — start the server in the background, detached from the terminal: the
+  command immediately prints the address, PID, log path and PID file path and returns
+  control, while the application keeps running after the terminal is closed (a new
+  session is created and SIGHUP is ignored). PID and log:
+  `~/.local/state/html-kb/serve.pid` and `~/.local/state/html-kb/serve.log`
+  (`$XDG_STATE_HOME/html-kb`). To stop: `kill $(cat ~/.local/state/html-kb/serve.pid)`.
+  The short form `./kb --bg` (and `./html-kb-*.AppImage --bg`) is equivalent to
+  `serve --bg`.
+- `import` — recursively import `.html`, `.htm`, `.pdf`, `.jpg`, `.jpeg`, `.png`; you
+  can pass several paths. Files already imported (matching SHA-256) are skipped.
+  Re-importing is safe.
+- `list` — print materials to the console.
+- `stats` — show the number of materials (including PDFs and images), sections, links
+  and total size.
+- `reindex` — rebuild the FTS index (for example, after manually modifying the DB).
+- `export [archive.zip]` — export the database to a ZIP archive (by default creates
+  `kb-archive-YYYYMMDD-HHMMSS.zip` in the current folder).
+- `import-zip archive.zip [--yes]` — import a ZIP archive, completely replacing the
+  current database. Without `--yes` the command asks for confirmation.
 
-Папка базы по умолчанию — `./data` рядом с приложением; можно задать через `--data`
-или переменную окружения `KB_DATA`.
+The default database folder is `./data` next to the application; it can be changed with
+`--data` or the `KB_DATA` environment variable.
 
-Для извлечения текста PDF нужен пакет `poppler-utils` (в Debian обычно уже установлен):
+PDF text extraction uses `poppler-utils` when installed (usually already present on
+Debian); if it is missing, the bundled `pypdf` fallback is used, so no system package is
+strictly required:
 
 ```bash
-sudo apt install poppler-utils   # pdfinfo, pdftotext
+sudo apt install poppler-utils   # optional: pdfinfo, pdftotext
 ```
 
-## Отображение PDF и изображений
+## PDF and Image Viewing
 
 ### PDF
 
-- Просмотр встроен в тот же блок, что и HTML: та же внешняя панель, та же высота,
-  кнопка «Открыть в новой вкладке».
-- Внутри `/view/<id>` для PDF отдаётся локальная страница-просмотрщик на **PDF.js 3.11**
-  (лежит в `app/static/pdfjs/`, Apache-2.0). PDF.js получает оригинальный файл с `/raw/<id>`
-  и рисует страницы на `<canvas>`.
-- Собственная панель: `‹ 1 / N ›`, `− 100% +`, «По ширине». Страницы идут непрерывно,
-  белые листы на светлом фоне приложения. Масштаб по умолчанию — по ширине окна.
-- Кнопка «Открыть в новой вкладке» ведёт на `/open/<id>` — страницу с панелью
-  вложений и встроенным просмотрщиком PDF. Для нативного просмотрщика браузера
-  (поиск по тексту, печать) PDF по-прежнему доступен напрямую по `/raw/<id>` как
-  `application/pdf` (`Content-Disposition: inline`).
-- При импорте текст PDF извлекается через `pdftotext -layout` и попадает в общий
-  полнотекстовый индекс; заголовок и число страниц — через `pdfinfo`.
+- Viewing is built into the same block as HTML: the same outer toolbar, the same height
+  and the **Open in new tab** button.
+- Inside `/view/<id>`, PDFs are served by a local viewer page based on **PDF.js 3.11**
+  (bundled in `app/static/pdfjs/`, Apache-2.0). PDF.js fetches the original file from
+  `/raw/<id>` and renders pages onto `<canvas>` elements.
+- Its own toolbar: `‹ 1 / N ›`, `− 100% +`, **Fit width**. Pages flow continuously,
+  white sheets on the application's light background. The default zoom fits the window
+  width.
+- The **Open in new tab** button opens `/open/<id>` — a page with the attachments toolbar
+  and the built-in PDF viewer. For the browser's native viewer (text search, printing),
+  the PDF is still directly available at `/raw/<id>` as `application/pdf`
+  (`Content-Disposition: inline`).
+- On import, PDF text is extracted with `pdftotext -layout` into the shared full-text
+  index; the title and page count come from `pdfinfo`. If poppler is unavailable, the
+  bundled `pypdf` engine extracts metadata, page count and text instead.
 
-### Изображения JPG/PNG
+### JPG/PNG Images
 
-- Формат определяется по сигнатуре файла (JPEG `FF D8 FF`, PNG `89 50 4E 47…`),
-  поэтому переименованный файл с неверным расширением не сломает импорт, а файл
-  с расширением `.jpg`/`.png`, но не являющийся картинкой, отклоняется с ошибкой.
-- Размеры в пикселях читаются из заголовков самого файла (PNG IHDR, JPEG SOF) без
-  сторонних библиотек. Они показываются в карточке, результатах поиска и на странице
-  материала.
-- Просмотрщик (`/view/<id>`, `image_viewer.js` + `image_viewer.css`) выводит изображение
-  по центру на том же светлом фоне, что и PDF-просмотрщик, с панелью:
-  `−`, текущий масштаб, `+`, «По размеру» (вписать целиком), `1:1` (натуральная величина).
-  При увеличении изображение прокручивается; при изменении размера окна режим
-  «По размеру» пересчитывается. Для маленьких изображений масштаб не увеличивается выше 100%.
-- Кнопка «Открыть в новой вкладке» ведёт на `/open/<id>` (встроенный просмотрщик с
-  панелью вложений); оригинальный файл с корректным `Content-Type` (`image/jpeg` или
-  `image/png`) и `Content-Disposition: inline` доступен по `/raw/<id>`.
-- **Теги и поиск.** Текст изображения не индексируется. В FTS попадают название и теги;
-  также работают фильтр по разделу и обычные ссылки/вложения. Теги задаются в поле «Теги»
-  на странице изображения (через запятую), например: `схемы, серверы, инфраструктура`.
-- **EXIF-метаданные не разбираются**: дата берётся из mtime файла, автор/камера/геометки
-  не извлекаются; OCR для текста на картинках нет. При необходимости эти поля можно
-  добавить в название/теги вручную.
+- The format is detected from the file signature (JPEG `FF D8 FF`, PNG
+  `89 50 4E 47…`), so a renamed file with the wrong extension still imports correctly,
+  while a file with a `.jpg`/`.png` extension that is not actually an image is rejected
+  with an error.
+- Pixel dimensions are read from the file headers themselves (PNG IHDR, JPEG SOF)
+  without third-party libraries. They are shown on the card, in search results and on
+  the article page.
+- The viewer (`/view/<id>`, `image_viewer.js` + `image_viewer.css`) displays the image
+  centered on the same light background as the PDF viewer, with a toolbar: `−`, current
+  zoom, `+`, **Fit** (fit entire image), `1:1` (actual size). When zoomed in, the image
+  scrolls; when the window is resized, **Fit** is recalculated. Small images are not
+  scaled above 100%.
+- The **Open in new tab** button opens `/open/<id>` (built-in viewer with the
+  attachments toolbar); the original file with the correct `Content-Type`
+  (`image/jpeg` or `image/png`) and `Content-Disposition: inline` is available at
+  `/raw/<id>`.
+- **Tags and search.** Image text is not indexed. Title and tags go into FTS; the
+  section filter and regular links/attachments also work. Tags are set in the **Tags**
+  field on the image page (comma-separated), for example: `schemas, servers,
+  infrastructure`.
+- **EXIF metadata is not parsed**: the date comes from the file's mtime; author, camera
+  and geotags are not extracted, and there is no OCR for text inside images. If needed,
+  those details can be added manually to the title/tags.
 
-### Ограничения PDF
+### PDF Limitations
 
-- **Сканы без текстового слоя** (изображения страниц) не распознаются (OCR нет): такой
-  PDF открывается и ищется по названию, тегам и описанию, но не по тексту внутри.
-- **Защищённые паролем PDF**: импортируются, но без пароля текст не извлекается и
-  встроенный просмотрщик может не открыть документ — сработает ссылка «Открыть в новой
-  вкладке» / браузерный просмотрщик.
+- **Scans without a text layer** (page images) are not recognized (no OCR): such a PDF
+  opens and is searchable by title, tags and description, but not by its internal text.
+- **Password-protected PDFs**: they import, but without the password text is not
+  extracted and the built-in viewer may fail to open the document — use the
+  **Open in new tab** link / browser viewer in that case.
 
-## Сборка AppImage
+## Building the AppImage
 
-В корне проекта лежит скрипт `build_appimage.sh` — он собирает приложение в один
-исполняемый файл AppImage:
+The project root contains `build_appimage.sh`, which builds the application into a single
+executable AppImage:
 
 ```bash
 cd ~/html-kb
 ./build_appimage.sh
-# результат: dist/html-kb-x86_64.AppImage (для aarch64 — dist/html-kb-aarch64.AppImage)
+# result: dist/html-kb-x86_64.AppImage (for aarch64 — dist/html-kb-aarch64.AppImage)
 ```
 
-Скрипту нужны `tar`, `zcat`/`tar -z` и `curl`/`wget` (системный Python не нужен).
-При сборке один раз скачиваются в кэш `~/.cache/html-kb-build/`:
-`appimagetool` и переносимый Python 3.12 из python-build-standalone (URL/версию
-можно переопределить через `PYTHON_URL`, `PYTHON_VERSION`, `PYTHON_RELEASE`).
-Каталог результата меняется через `OUTPUT_DIR=/path ./build_appimage.sh`.
+The script needs `tar`, `zcat`/`tar -z` and `curl`/`wget` (no system Python is needed).
+On the first build it downloads into the `~/.cache/html-kb-build/` cache: `appimagetool`
+and a portable Python 3.12 from python-build-standalone (URL/version can be overridden
+with `PYTHON_URL`, `PYTHON_VERSION`, `PYTHON_RELEASE`). The output directory can be
+changed with `OUTPUT_DIR=/path ./build_appimage.sh`.
 
-Что важно знать:
+Important notes:
 
-- **Полностью автономная сборка.** В AppImage встроены интерпретатор Python 3.12.16,
-  стандартная библиотека, SQLite/SSL/ctypes и чистые Python-пакеты `pypdf` и
-  `jeepney` (`app/vendor`). Системный `python3`, pip-пакеты, `poppler-utils`, GTK,
-  PyGObject, `libayatana-appindicator3`, `zenity` и `notify-send` **не требуются**.
-  Внутри также лежат код (`kb.py`, `app/` со статикой PDF.js, Umo Editor, стили,
-  иконки), `AppRun`, `.desktop` и иконка; папка `data/` и база в сборку
-  **не включаются** — скрипт дополнительно проверяет это.
-- **Что нужно системе:** Linux x86_64 (для aarch64 собирается отдельно) с glibc и
-  браузер для работы с веб-интерфейсом. Для иконки в трее нужен сессионный D-Bus и
-  StatusNotifier-хост (Waybar/панель); если его нет, сервер работает без иконки.
-  Для FUSE-монтирования AppImage нужен `fusermount`; без него запускайте
+- **Fully standalone build.** The AppImage bundles the Python 3.12.16 interpreter, the
+  standard library, SQLite/SSL/ctypes and the pure-Python packages `pypdf` and `jeepney`
+  (`app/vendor`). The system `python3`, pip packages, `poppler-utils`, GTK, PyGObject,
+  `libayatana-appindicator3`, `zenity` and `notify-send` are **not required**. It also
+  contains the application code (`kb.py`, `app/` with PDF.js static files, Umo Editor,
+  styles, icons), `AppRun`, the `.desktop` file and the icon; the `data/` folder and the
+  database are **not included** — the script explicitly verifies this.
+- **System requirements:** Linux x86_64 (aarch64 is built separately) with glibc and a
+  browser for the web interface. The tray icon needs a session D-Bus and a
+  StatusNotifier host (Waybar/panel); without one the server runs without an icon.
+  Mounting the AppImage via FUSE requires `fusermount`; without it, run with
   `--appimage-extract-and-run`.
-- **База данных хранится вне приложения.** При запуске AppImage база создаётся в
-  `~/.local/share/html-kb/` (`$XDG_DATA_HOME/html-kb`): там лежат `kb.sqlite3`,
-  `articles/`, `files/`. Разделы, подразделы, статьи, заметки, теги и привязка тегов
-  к материалам находятся в SQLite-базе, а не внутри AppImage. Настройки — в
-  `~/.config/html-kb/settings.json`, кэш иконки — в `~/.cache/html-kb/`.
-  Переменная `KB_DATA`, ключ `--data` или «Настройки → Хранение базы» позволяют
-  указать другую папку с базой (например, существующую папку `data/` проекта).
-- **Извлечение текста PDF** идёт через `pdfinfo`/`pdftotext`, если они есть в системе,
-  а если нет — через встроенный `pypdf` (работает без внешних программ).
-- **Трей в AppImage** использует встроенный StatusNotifierItem на `jeepney` (без GTK
-  и libappindicator). Пункты «Настройки…» и «Изменить порт…» открывают страницу
-  настроек в браузере; переключение доступа из локальной сети работает прямо из меню.
-- Запуск: `./dist/html-kb-x86_64.AppImage` (без аргументов запускает `serve` с
-  иконкой в трее). Можно передавать обычные команды: `... import файл.html`,
-  `... serve --port 9000`, `... serve --bg` (или коротко `... --bg` — запуск в фоне
-  с отвязкой от терминала), `... list`, `... export` и т. д. Первый запуск создаёт
-  пустую базу; существующую базу можно перенести в `~/.local/share/html-kb/`, указать
-  её в «Настройки → Хранение базы» или импортировать ZIP-архив через веб-интерфейс.
-- Место хранения базы можно изменить в «Настройки → Хранение базы»: текущая база
-  переносится в новую папку (или подключается существующая), путь запоминается.
-- Если в системе не работает FUSE, AppImage можно запустить так:
+- **The database is stored outside the application.** When the AppImage runs, the
+  database is created in `~/.local/share/html-kb/` (`$XDG_DATA_HOME/html-kb`), which
+  contains `kb.sqlite3`, `articles/` and `files/`. Sections, subsections, articles,
+  notes, tags and tag assignments live in the SQLite database, not inside the AppImage.
+  Settings live in `~/.config/html-kb/settings.json`, the icon cache in
+  `~/.cache/html-kb/`. The `KB_DATA` variable, the `--data` flag or **Settings →
+  Database storage** let you point to another database folder (for example, an existing
+  project `data/` folder).
+- **PDF text extraction** uses `pdfinfo`/`pdftotext` when they are present in the system,
+  and otherwise the bundled `pypdf` fallback (no external programs required).
+- **The tray in the AppImage** uses the bundled StatusNotifierItem on `jeepney` (no GTK
+  or libappindicator). The **Settings…** and **Change port…** items open the settings
+  page in the browser; toggling local network access works directly from the menu.
+- Launch: `./dist/html-kb-x86_64.AppImage` (with no arguments it runs `serve` with the
+  tray icon). Regular commands can be passed through: `... import file.html`,
+  `... serve --port 9000`, `... serve --bg` (or simply `... --bg` to start in the
+  background detached from the terminal), `... list`, `... export`, etc. The first
+  launch creates an empty database; an existing database can be moved to
+  `~/.local/share/html-kb/`, selected in **Settings → Database storage**, or imported
+  from a ZIP archive through the web interface.
+- The database storage location can be changed in **Settings → Database storage**: the
+  current database is moved to the new folder (or an existing database is connected),
+  and the path is remembered.
+- If FUSE is not available on the system, run the AppImage as:
   `./dist/html-kb-x86_64.AppImage --appimage-extract-and-run`.
 
-## Как это устроено
+## How It Works
 
 ```text
 html-kb/
 ├── kb                  # launcher
 ├── kb.py               # CLI
-├── note-editor/        # исходники редактора заметок (Vue 3 + Umo Editor)
+├── note-editor/        # note editor sources (Vue 3 + Umo Editor)
 │   ├── src/            # NoteEditor.vue, main.js, note-editor.css
-│   ├── scripts/        # копирование внешних ассетов Umo
+│   ├── scripts/        # copying Umo external assets
 │   ├── package.json / package-lock.json
 │   └── vite.config.js
 ├── app/
-│   ├── extract.py      # разбор HTML: заголовок, URL, описание, текст
-│   ├── pdfextract.py   # PDF: pdfinfo + pdftotext (метаданные, текст, страницы)
-│   ├── imageextract.py # JPEG/PNG: сигнатура, размеры из заголовков
-│   ├── importer.py     # импорт HTML/PDF/JPEG/PNG и дедупликация по SHA-256
-│   ├── archive.py      # экспорт/импорт ZIP-архива (manifest.json + файлы)
-│   ├── stemming.py     # токенизация и Snowball-стемминг (ru/en)
-│   ├── search.py       # FTS5-индекс, запросы, сниппеты с подсветкой
-│   ├── store.py        # SQLite: статьи, разделы, ссылки, файлы
-│   ├── settings.py     # пользовательские настройки: порт, сеть, тема, язык, цвета разделов
-│   ├── i18n.py         # локализация HTML/JS (ru/en), динамический /i18n.js
-│   ├── i18n_catalog.py # английский каталог строк и правила для шаблонов
-│   ├── desktop.py      # трей (SNI), перезапуск порта/сети, диалоги и уведомления
-│   ├── web.py          # HTTP-сервер и HTML-интерфейс (stdlib)
+│   ├── extract.py      # HTML parsing: title, URL, description, text
+│   ├── pdfextract.py   # PDF: pdfinfo + pdftotext (metadata, text, pages) / pypdf fallback
+│   ├── imageextract.py # JPEG/PNG: signature, dimensions from headers
+│   ├── importer.py     # HTML/PDF/JPEG/PNG import and SHA-256 deduplication
+│   ├── archive.py      # ZIP archive export/import (manifest.json + files)
+│   ├── stemming.py     # tokenization and Snowball stemming (ru/en)
+│   ├── search.py       # FTS5 index, queries, highlighted snippets
+│   ├── store.py        # SQLite: articles, sections, links, files
+│   ├── settings.py     # user settings: port, network, theme, language, section colors
+│   ├── i18n.py         # HTML/JS localization (ru/en), dynamic /i18n.js
+│   ├── i18n_catalog.py # English string catalog and template rules
+│   ├── sni.py          # standalone pure-Python StatusNotifierItem tray via jeepney
+│   ├── desktop.py      # tray (SNI), port/network restart, dialogs and notifications
+│   ├── web.py          # HTTP server and HTML interface (stdlib)
 │   ├── static/         # style.css, app.js
-│   │   ├── pdf_viewer.css / pdf_viewer.js         # просмотр PDF
-│   │   ├── image_viewer.css / image_viewer.js     # просмотр изображений
-│   │   ├── open_header.js                          # /open/<id>: вложения и прокрутка шапки
-│   │   ├── tray-icon.png                           # иконка приложения в системном трее
-│   │   ├── app-icon.png                            # иконка 256×256 для AppImage
+│   │   ├── pdf_viewer.css / pdf_viewer.js         # PDF viewing
+│   │   ├── image_viewer.css / image_viewer.js     # image viewing
+│   │   ├── open_header.js                          # /open/<id>: attachments and header scrolling
+│   │   ├── tray-icon.png                           # system tray application icon
+│   │   ├── tray-icon-*.argb                        # SNI icon pixmaps
+│   │   ├── app-icon.png                            # 256×256 icon for the AppImage
 │   │   ├── pdfjs/      # PDF.js 3.11 + cmaps + standard_fonts (Apache-2.0)
-│   │   └── umo/        # собранный Umo Editor: note-editor.js/.css + external/
+│   │   └── umo/        # bundled Umo Editor: note-editor.js/.css + external/
 │   └── vendor/
-│       ├── snowball/   # Snowball stemmers (BSD-3-Clause, см. COPYING)
-│       ├── pypdf/      # pypdf — извлечение текста PDF без poppler (BSD-3-Clause)
-│       └── jeepney/    # jeepney — чистый Python D-Bus для трея (MIT)
-├── build_appimage.sh   # сборка dist/html-kb-<arch>.AppImage (код без data/)
-├── dist/               # готовый AppImage после сборки
-├── data/               # создаётся при первом запуске (в исходниках; в AppImage — ~/.local/share/html-kb)
-│   ├── kb.sqlite3      # метаданные, текст, ссылки, FTS-индекс
-│   ├── articles/       # копии исходных файлов: sha256.html/.pdf/.jpg/.png и note-*.html
-│   └── files/          # вложения, загруженные через интерфейс
+│       ├── snowball/   # Snowball stemmers (BSD-3-Clause, see COPYING)
+│       ├── pypdf/      # pypdf — PDF text extraction without poppler (BSD-3-Clause)
+│       └── jeepney/    # jeepney — pure-Python D-Bus for the tray (MIT)
+├── build_appimage.sh   # builds dist/html-kb-<arch>.AppImage (code without data/)
+├── dist/               # finished AppImage after building
+├── data/               # created on first launch (in source mode; in AppImage — ~/.local/share/html-kb)
+│   ├── kb.sqlite3      # metadata, text, links, FTS index
+│   ├── articles/       # copies of source files: sha256.html/.pdf/.jpg/.png and note-*.html
+│   └── files/          # attachments uploaded through the interface
 └── README.md
 ```
 
-Таблица `articles` содержит поля `format` (`html`/`pdf`/`image`/`note`), `page_count`,
-`image_width`, `image_height`, `note_content` (HTML Umo Editor для заметок). Для заметки
-в `articles/` лежит готовый HTML-документ для просмотра/архива, а `note_content`
-хранит редактируемое содержимое для повторного открытия в Umo Editor. Таблица
-`categories` содержит `parent_id` для подразделов
-(один уровень вложенности; `ON DELETE CASCADE`). Старые базы мигрируют автоматически
-при запуске — таблица `categories` перестраивается с сохранением разделов и привязок
-материалов.
+The `articles` table has `format` (`html`/`pdf`/`image`/`note`), `page_count`,
+`image_width`, `image_height`, `note_content` (Umo Editor HTML for notes). For a note, a
+ready-to-view HTML document is stored in `articles/` for viewing/archiving, while
+`note_content` holds the editable content for reopening in Umo Editor. The `categories`
+table has `parent_id` for subsections (one nesting level; `ON DELETE CASCADE`). Old
+databases migrate automatically on startup — the `categories` table is rebuilt while
+preserving sections and material assignments.
 
-При импорте HTML текст извлекается без `<script>`, `<style>`, `<noscript>`, `<svg>` и
-подобных тегов. Заголовок берётся из `og:title` / `<title>` / первого `<h1>`; URL
-источника — из `rel="canonical"`, `og:url`, `<base href>` или комментария `saved from url`.
-Кодировка определяется автоматически (UTF-8, meta charset, cp1251).
+On HTML import, text is extracted without `<script>`, `<style>`, `<noscript>`, `<svg>`
+and similar tags. The title comes from `og:title` / `<title>` / the first `<h1>`; the
+source URL from `rel="canonical"`, `og:url`, `<base href>` or a `saved from url`
+comment. The encoding is detected automatically (UTF-8, meta charset, cp1251).
 
-Исходники редактора заметок лежат в `note-editor/` (Vue 3 + Umo Editor). Готовые файлы
-(`app/static/umo/note-editor.js`, `note-editor.css`, `external/`) уже собраны и работают
-без Node.js. Пересобрать после правок можно командой
-`cd note-editor && npm ci && npm run build` (нужен Node.js/npm и интернет для установки
-зависимостей).
+The note editor sources are in `note-editor/` (Vue 3 + Umo Editor). The built files
+(`app/static/umo/note-editor.js`, `note-editor.css`, `external/`) are already compiled
+and work without Node.js. They can be rebuilt after changes with
+`cd note-editor && npm ci && npm run build` (requires Node.js/npm and internet access to
+install dependencies).
 
-### Поиск
+### Search
 
-- FTS5-таблица `articles_fts` с полями `title_stem`, `text_stem`, `tags_stem`.
-- Запрос и документы (HTML, PDF, текст заметок, названия и теги изображений) прогоняются
-  через стеммер, поэтому падежи и окончания не мешают.
-- Несколько слов ищутся по «И»; вес заголовка и тегов выше веса текста.
-- Фильтр по разделу в поиске учитывает и его подразделы; в результатах раздел
-  показывается как `Раздел / Подраздел`.
-- Если FTS не дал результатов, срабатывает запасной поиск по подстрокам.
-- Поиск ограничен 100 результатами, отсортированными по релевантности.
+- FTS5 table `articles_fts` with `title_stem`, `text_stem`, `tags_stem` fields.
+- Queries and documents (HTML, PDF, note text, image titles and tags) are passed through
+  the stemmer, so cases and endings do not interfere.
+- Multiple words are searched with AND semantics; title and tag weights are higher than
+  text weight.
+- The section filter in search includes the section's subsections; results show the
+  section as `Section / Subsection`.
+- If FTS returns no results, a fallback substring search is used.
+- Search is limited to 100 results sorted by relevance.
 
-### Резервная копия: ZIP-архив
+### Backup: ZIP Archive
 
-Веб-интерфейс: «⚙ Настройка разделов» → блок «Резервная копия базы».
+Web interface: **⚙ Manage sections** → **Database backup** block.
 
-- **Скачать ZIP** — запускает фоновую задачу экспорта (`POST /api/archive/export/start`),
-  показывает этапы и прогресс-бар, по завершении автоматически скачивает архив
-  (`/archive/export/<job_id>/download`). Прямая ссылка `GET /archive/export` осталась
-  запасным вариантом без JavaScript.
-- **Импортировать ZIP…** — после подтверждения загружает архив (прогресс загрузки
-  показывается по данным XHR), затем запускает фоновую задачу обработки; в панели
-  отображаются этапы и прогресс. После успеха база полностью заменяется, страница
-  перезагружается с сообщением. При ошибке текущая база не меняется, а проблемный этап
-  подсвечивается красным с текстом ошибки.
+- **Download ZIP** — starts a background export task
+  (`POST /api/archive/export/start`), shows the stages and a progress bar, and
+  automatically downloads the archive when finished
+  (`/archive/export/<job_id>/download`). The direct `GET /archive/export` link remains as
+  a JavaScript-free fallback.
+- **Import ZIP…** — after confirmation uploads the archive (upload progress is shown from
+  XHR data), then starts a background processing task; the panel shows stages and
+  progress. On success the database is completely replaced and the page reloads with a
+  message. On error the current database is left unchanged, and the failing stage is
+  highlighted in red with the error text.
 
-Этапы и прогресс:
+Stages and progress:
 
-- экспорт: «Подготовка списка файлов» → «Упаковка файлов в архив» (файл i из N,
-  обработано X МБ из Y МБ) → «Завершение архива» → «Готово»;
-- импорт: «Загрузка архива» → «Проверка архива» → «Распаковка и проверка SHA-256»
-  (файл i из N, X МБ из Y МБ) → «Сборка базы и поискового индекса» (i из N материалов) →
-  «Замена текущей базы» → «Готово».
+- export: **Preparing file list** → **Packing files into archive** (file i of N, X MB of
+  Y MB processed) → **Finalizing archive** → **Done**;
+- import: **Uploading archive** → **Validating archive** → **Extracting and verifying
+  SHA-256** (file i of N, X MB of Y MB) → **Building database and search index** (i of N
+  materials) → **Replacing current database** → **Done**.
 
-Статус задачи опрашивается через `GET /api/archive/jobs/<job_id>`; одновременно может
-выполняться только одна операция с архивом. Задачи и временные файлы живут в памяти
-сервера и очищаются автоматически (готовый экспорт доступен для скачивания в течение часа).
+The task status is polled via `GET /api/archive/jobs/<job_id>`; only one archive
+operation can run at a time. Tasks and temporary files live in server memory and are
+cleaned up automatically (a finished export remains available for download for one
+hour).
 
-Структура архива:
+Archive structure:
 
 ```text
 kb-archive-….zip
-├── manifest.json                  # все метаданные в понятном JSON (UTF-8, с отступами)
-├── articles/<stored_name>         # копии HTML/PDF/JPG/PNG материалов
-└── files/<stored_name>            # загруженные вложения
+├── manifest.json                  # all metadata as readable, indented UTF-8 JSON
+├── articles/<stored_name>         # copies of HTML/PDF/JPG/PNG materials
+└── files/<stored_name>            # uploaded attachments
 ```
 
-Что содержит `manifest.json`:
+What `manifest.json` contains:
 
 - `format: "html-kb-archive"`, `version: 1`, `exported_at`, `counts`;
-- `sections` — дерево разделов верхнего уровня с вложенными `subsections`
-  (для наглядности: что где находится);
-- `categories` — плоский список разделов: `id`, `name`, `parent_id`, `position`;
-- `articles` — материалы: `id`, `title`, `original_name`, `stored_name`, `file_hash`,
-  `format`, `page_count`, размеры изображения, `source_url`, `site`, `description`,
-  `saved_at`, `imported_at`, `file_size`, `category_id`, **`section`**, **`subsection`**,
-  **`tags`**, `text`, `text_length`, `note_content` (HTML Umo Editor для заметок);
-- `attachments` — вложения: `id`, `article_id`, `original_name`, `stored_name`, `mime`,
-  `size`, `uploaded_at`;
-- `links` — ссылки и материалы: `id`, `article_id`, `kind` (`article`/`video`/`file`/`web`),
-  `title`, `url`, `target_article_id`, `file_id`, `created_at`.
+- `sections` — a tree of top-level sections with nested `subsections` (for readability:
+  what is where);
+- `categories` — a flat list of sections: `id`, `name`, `parent_id`, `position`;
+- `articles` — materials: `id`, `title`, `original_name`, `stored_name`, `file_hash`,
+  `format`, `page_count`, image dimensions, `source_url`, `site`, `description`,
+  `saved_at`, `imported_at`, `file_size`, `category_id`, **`section`**,
+  **`subsection`**, **`tags`**, `text`, `text_length`, `note_content` (Umo Editor HTML
+  for notes);
+- `attachments` — attachments: `id`, `article_id`, `original_name`, `stored_name`,
+  `mime`, `size`, `uploaded_at`;
+- `links` — links and materials: `id`, `article_id`, `kind`
+  (`article`/`video`/`file`/`web`), `title`, `url`, `target_article_id`, `file_id`,
+  `created_at`.
 
-Импорт:
+Import:
 
-- проверяет формат/версию архива, пути (защита от path traversal), ссылки между
-  сущностями, наличие файлов и совпадение SHA-256 каждого файла материала;
-- собирает новую базу во временной папке (SQLite + `articles/` + `files/`, заново
-  заполняет FTS-индекс) и только после успешной сборки заменяет каталог `data/`;
-  при любой ошибке текущая база остаётся нетронутой;
-- сохраняет ID разделов/материалов/ссылок/вложений, поэтому ссылки и вложения
-  восстанавливаются как были;
-- **импортированная конфигурация полностью затирает имеющуюся**: разделы, подразделы,
-  материалы, теги, ссылки, вложения и файлы заменяются содержимым архива.
+- verifies the archive format/version, paths (protection against path traversal), links
+  between entities, file existence and the SHA-256 of every material file;
+- builds the new database in a temporary folder (SQLite + `articles/` + `files/`,
+  repopulating the FTS index) and replaces the `data/` directory only after the build
+  succeeds; on any error the current database remains untouched;
+- preserves section/material/link/attachment IDs, so links and attachments are restored
+  as they were;
+- **the imported configuration completely overwrites the existing one**: sections,
+  subsections, materials, tags, links, attachments and files are replaced with the
+  archive contents.
 
 CLI:
 
@@ -486,50 +509,49 @@ CLI:
 ./kb import-zip ~/backups/kb-2026-12-23.zip --yes
 ```
 
-Без `--yes` команда `import-zip` спрашивает подтверждение. Можно также по-прежнему
-скопировать папку `data/` целиком (`cp -a data ~/backups/...`) — это полный снимок
-базы.
+Without `--yes`, `import-zip` asks for confirmation. You can also still copy the `data/`
+folder as a whole (`cp -a data ~/backups/...`) — that is a full snapshot of the
+database.
 
-## Ограничения и безопасность
+## Limitations and Security
 
-- Приложение рассчитано на **локальное личное использование** и не имеет авторизации.
-  Не публикуйте порт в интернет без reverse-proxy с аутентификацией.
-- Скрипты сохранённых HTML-страниц отключены. Если страница без JS не отображается
-  полностью (редкость для SingleFile, который сохраняет уже построенный DOM), откройте
-  оригинальный файл из папки импорта в браузере.
-- Ссылки, теги и файлы добавляются **к материалу в базе** (блоки на странице материала),
-  исходный HTML или PDF не редактируется. Так архив остаётся неизменным, а связи —
-  управляемыми.
-- Полнотекстовый поиск работает по HTML-страницам и текстовому слою PDF, но не по
-  содержимому прикреплённых файлов и не по пикселям изображений; для JPG/PNG — только
-  название и теги.
-- Импорт ZIP-архива полностью заменяет базу; перед импортом делайте экспорт текущего
-  состояния, если оно нужно. Импортировать можно только архивы формата
-  `html-kb-archive` версии 1, созданные этим приложением.
-- **Заметки и Umo Editor:** интерфейс самого Umo Editor переключён на английский
-  (`en-US`), так как пакет не содержит русской локали; оболочка вокруг редактора
-  (название, раздел, теги, кнопки, статусы, подсказка «Начните писать заметку…»)
-  переводится вместе с остальным интерфейсом (русский/английский). Вставленные в заметку
-  изображения/файлы хранятся внутри HTML как data URL (до 15 МБ на файл), поэтому
-  заметка с большими вложениями увеличивает размер базы и ZIP-архива. Заметку можно
-  открыть в новой вкладке как готовый HTML, а редактировать — кнопкой «✎ Редактировать».
-- SingleFile сохраняет страницу одним самодостаточным `.html` — именно такие файлы
-  импортируются без потерь. Старые сохранения через «Сохранить как… полностью»
-  (HTML + папка `_files`) не переносят папку с ресурсами; для них лучше пересохранить
-  страницу через SingleFile.
-- Для PDF нужен `poppler-utils`, иначе текст не извлекается; просмотр при этом работает.
+- The application is designed for **local personal use** and has no authentication. Do
+  not expose the port to the internet without a reverse proxy with authentication.
+- Scripts in saved HTML pages are disabled. If a page does not display properly without
+  JS (rare for SingleFile, which saves the already-built DOM), open the original file
+  from the import folder in a browser.
+- Links, tags and files are added **to the material in the database** (blocks on the
+  article page); the original HTML or PDF is not edited. This keeps the archive
+  immutable and relationships manageable.
+- Full-text search covers HTML pages and the PDF text layer, but not the contents of
+  attached files or image pixels; for JPG/PNG only the title and tags are searched.
+- Importing a ZIP archive completely replaces the database; export the current state
+  before importing if you need it. Only archives of format `html-kb-archive` version 1
+  created by this application can be imported.
+- **Notes and Umo Editor:** the Umo Editor itself uses English (`en-US`) because the
+  package has no Russian locale; the shell around the editor (title, section, tags,
+  buttons, statuses, the “Start writing a note…” placeholder) is translated together
+  with the rest of the interface (Russian/English). Images/files inserted into a note
+  are stored inside its HTML as data URLs (up to 15 MB per file), so a note with large
+  attachments increases the size of the database and ZIP archive. A note can be opened
+  in a new tab as ready HTML and edited with the **✎ Edit** button.
+- SingleFile saves a page as a single self-contained `.html` file — those are imported
+  losslessly. Older “Save as… complete” pages (HTML + `_files` folder) do not bring the
+  resource folder along; it is better to re-save such pages with SingleFile.
+- PDF text extraction uses `poppler-utils` when available; otherwise the bundled `pypdf`
+  fallback is used. Viewing works without either.
 
-## Лицензии
+## Licenses
 
-Код приложения написан для этого проекта. В `app/vendor/` включены сторонние
-библиотеки `snowball` (BSD-3-Clause), `pypdf` (BSD-3-Clause) и `jeepney` (MIT) —
-их тексты лицензий лежат рядом (`COPYING`/`LICENSE`). В `app/vendor/snowball/` включены файлы
-библиотеки [snowballstemmer](https://snowballstem.org/) под лицензией BSD-3-Clause
-(текст — в `app/vendor/snowball/COPYING`). В `app/static/pdfjs/` включён
-[PDF.js](https://mozilla.github.io/pdf.js/) 3.11.174 под лицензией Apache-2.0
-(текст — в `app/static/pdfjs/LICENSE`).
+The application code was written for this project. `app/vendor/` includes third-party
+libraries `snowball` (BSD-3-Clause), `pypdf` (BSD-3-Clause) and `jeepney` (MIT) — their
+license texts are located alongside them (`COPYING`/`LICENSE`). `app/vendor/snowball/`
+contains files from the [snowballstemmer](https://snowballstem.org/) library under the
+BSD-3-Clause license (text in `app/vendor/snowball/COPYING`). `app/static/pdfjs/`
+includes [PDF.js](https://mozilla.github.io/pdf.js/) 3.11.174 under the Apache-2.0
+license (text in `app/static/pdfjs/LICENSE`).
 
-Редактор заметок использует [Umo Editor](https://github.com/umodoc/editor) 11.1.1
-под лицензией MIT (текст — в `app/static/umo/LICENSE-UMO-EDITOR`); внешние ресурсы
-Umo Editor (`libs`, `icons`, `static`) лежат в `app/static/umo/external/` и включают
-сторонние библиотеки (KaTeX, Mermaid, ECharts, Plyr и др.) со своими лицензиями.
+The note editor uses [Umo Editor](https://github.com/umodoc/editor) 11.1.1 under the MIT
+license (text in `app/static/umo/LICENSE-UMO-EDITOR`); Umo Editor external resources
+(`libs`, `icons`, `static`) are in `app/static/umo/external/` and include third-party
+libraries (KaTeX, Mermaid, ECharts, Plyr, etc.) with their own licenses.
